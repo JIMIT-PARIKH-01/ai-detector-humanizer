@@ -70,14 +70,15 @@ def _from_docx(path: Path) -> str:
 def _from_odt(path: Path) -> str:
     with zipfile.ZipFile(path) as z:
         root = ET.fromstring(z.read("content.xml"))
-    # Only real body text: paragraphs (p) and headings (h); itertext() pulls in
-    # nested spans and (via ElementTree) decodes XML entities like &amp;.
+    # Walk once so headings and paragraphs stay in their original document order.
+    # itertext() includes nested spans and decodes XML entities.
     blocks = []
-    for tag in ("p", "h"):
-        for el in root.iter(_ODT_TEXT_NS + tag):
-            text = "".join(el.itertext())
-            if text.strip():
-                blocks.append(text)
+    for el in root.iter():
+        if el.tag not in (_ODT_TEXT_NS + "p", _ODT_TEXT_NS + "h"):
+            continue
+        text = "".join(el.itertext())
+        if text.strip():
+            blocks.append(text)
     return "\n".join(blocks)
 
 
